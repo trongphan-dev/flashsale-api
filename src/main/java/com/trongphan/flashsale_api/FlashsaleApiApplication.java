@@ -11,6 +11,6 @@ import java.util.Stack;
 public class FlashsaleApiApplication {
 
 	public static void main(String[] args) {
-		start
+		SpringApplication.run(FlashsaleApiApplication.class, args);
 	}
 }
