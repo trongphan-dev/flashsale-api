@@ -1,0 +1,8 @@
+flashsale:
+  version: 1.0.0
+  environment: prod
+  feature:
+    flash-sale-enabled: true
+    max-order-per-user: 3
+  api:
+    rate-limit-per-second: 10
