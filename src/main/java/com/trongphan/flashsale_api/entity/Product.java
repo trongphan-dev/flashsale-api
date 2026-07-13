@@ -1,19 +1,25 @@
 package com.trongphan.flashsale_api.entity;
 
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Entity
 @Getter
 @Setter
-public class Product {
-    @NotNull
-    private String id;
+@NoArgsConstructor
+@Table(name = "products")
+public class Product implements Serializable {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @NotBlank
     private String name;
@@ -22,7 +28,7 @@ public class Product {
     private BigDecimal price;
 
     @Positive
-    private Double stock;
+    private Integer stock;
 
     @Positive
     private BigDecimal flashSalePrice;

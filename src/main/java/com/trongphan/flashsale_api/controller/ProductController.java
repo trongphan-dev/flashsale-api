@@ -1,13 +1,18 @@
 package com.trongphan.flashsale_api.controller;
 
+import com.trongphan.flashsale_api.dto.ProductRequest;
+import com.trongphan.flashsale_api.dto.ProductResponse;
 import com.trongphan.flashsale_api.entity.Product;
+import com.trongphan.flashsale_api.exception.ProductNotFoundException;
 import com.trongphan.flashsale_api.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("api/v1/products")
@@ -17,15 +22,15 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProduct(@PathVariable String id) {
+    public ResponseEntity<Product> getProduct(@PathVariable Long id) {
         return productService.getProduct(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @GetMapping
-    public ResponseEntity<List<Product>> getProducts() {
-        return ResponseEntity.ok(productService.getProducts());
+    public ResponseEntity<Page<ProductResponse>> getProducts(@RequestParam(required = false) String name, @RequestParam(required = false) BigDecimal minPrice, @RequestParam(required = false) BigDecimal maxPrice, Pageable pageable) {
+        return ResponseEntity.ok(productService.getProducts(name, minPrice, maxPrice, pageable));
     }
 
     @PostMapping
@@ -34,14 +39,14 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Product> update(@PathVariable String id, @RequestBody @Valid Product product) {
-        return productService.update(id, product)
+    public ResponseEntity<Product> update(@PathVariable Long id, @RequestBody @Valid ProductRequest productRequest) {
+        return productService.update(id, productRequest)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();
     }

@@ -6,3 +6,17 @@ flashsale:
     max-order-per-user: 5
   api:
     rate-limit-per-second: 10
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/flashsale
+    username: flashsale
+    password: flashsale123
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
