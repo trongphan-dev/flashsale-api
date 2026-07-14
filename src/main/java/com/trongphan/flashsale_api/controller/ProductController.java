@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("api/v1/products")
@@ -31,6 +32,11 @@ public class ProductController {
     @GetMapping
     public ResponseEntity<Page<ProductResponse>> getProducts(@RequestParam(required = false) String name, @RequestParam(required = false) BigDecimal minPrice, @RequestParam(required = false) BigDecimal maxPrice, Pageable pageable) {
         return ResponseEntity.ok(productService.getProducts(name, minPrice, maxPrice, pageable));
+    }
+
+    @GetMapping("/getAll")
+    public ResponseEntity<List<ProductResponse>> getProducts() {
+        return ResponseEntity.ok(productService.getListProduct());
     }
 
     @PostMapping

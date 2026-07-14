@@ -24,6 +24,8 @@ public class ProductResponse {
 
     private LocalDateTime flashSaleEnd;
 
+    private String categoryName;
+
     public static ProductResponse from(Product product) {
         ProductResponse res = new ProductResponse();
         res.setId(product.getId());
@@ -33,6 +35,7 @@ public class ProductResponse {
         res.setFlashSalePrice(product.getFlashSalePrice());
         res.setFlashSaleStart(product.getFlashSaleStart());
         res.setFlashSaleEnd(product.getFlashSaleEnd());
+        res.setCategoryName(product.getCategory().getName());
         return res;
     }
 }

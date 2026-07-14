@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -32,6 +33,10 @@ public class ProductService {
     @Transactional
     public Page<ProductResponse> getProducts(String name, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         return productRepository.search(name, minPrice, maxPrice, pageable).map(ProductResponse::from);
+    }
+
+    public List<ProductResponse> getListProduct() {
+        return productRepository.findAllWithCategoryGraph().stream().map(ProductResponse::from).toList();
     }
 
     @Transactional

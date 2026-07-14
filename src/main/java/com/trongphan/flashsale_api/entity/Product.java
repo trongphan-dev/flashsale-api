@@ -36,4 +36,7 @@ public class Product implements Serializable {
     private LocalDateTime flashSaleStart;
 
     private LocalDateTime flashSaleEnd;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Category category;
 }
