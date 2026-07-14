@@ -1,14 +1,18 @@
 package com.trongphan.flashsale_api.dto;
 
 import com.trongphan.flashsale_api.entity.Product;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Getter
-@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class ProductResponse {
     private Long id;
 
@@ -27,15 +31,15 @@ public class ProductResponse {
     private String categoryName;
 
     public static ProductResponse from(Product product) {
-        ProductResponse res = new ProductResponse();
-        res.setId(product.getId());
-        res.setName(product.getName());
-        res.setPrice(product.getPrice());
-        res.setStock(product.getStock());
-        res.setFlashSalePrice(product.getFlashSalePrice());
-        res.setFlashSaleStart(product.getFlashSaleStart());
-        res.setFlashSaleEnd(product.getFlashSaleEnd());
-        res.setCategoryName(product.getCategory().getName());
-        return res;
+        return ProductResponse.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .price(product.getPrice())
+                .stock(product.getStock())
+                .flashSalePrice(product.getFlashSalePrice())
+                .flashSaleStart(product.getFlashSaleStart())
+                .flashSaleEnd(product.getFlashSaleEnd())
+                .categoryName(product.getCategory() != null ? product.getCategory().getName() : null)
+                .build();
     }
 }

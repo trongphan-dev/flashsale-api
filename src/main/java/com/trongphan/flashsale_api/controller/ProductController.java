@@ -3,7 +3,6 @@ package com.trongphan.flashsale_api.controller;
 import com.trongphan.flashsale_api.dto.ProductRequest;
 import com.trongphan.flashsale_api.dto.ProductResponse;
 import com.trongphan.flashsale_api.entity.Product;
-import com.trongphan.flashsale_api.exception.ProductNotFoundException;
 import com.trongphan.flashsale_api.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +23,7 @@ public class ProductController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProduct(@PathVariable Long id) {
-        return productService.getProduct(id)
-                .map(ResponseEntity::ok)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+        return ResponseEntity.ok(productService.getProduct(id));
     }
 
     @GetMapping
@@ -46,9 +43,7 @@ public class ProductController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Product> update(@PathVariable Long id, @RequestBody @Valid ProductRequest productRequest) {
-        return productService.update(id, productRequest)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(productService.update(id, productRequest));
     }
 
     @DeleteMapping("/{id}")

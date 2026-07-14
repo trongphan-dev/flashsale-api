@@ -22,12 +22,12 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
-    public Optional<Product> getProduct(Long id) {
+    public Product getProduct(Long id) {
         Optional<Product> product = productRepository.findById(id);
         if (product.isEmpty()) {
             throw new ProductNotFoundException(id);
         }
-        return Optional.ofNullable(product.get());
+        return product.get();
     }
 
     @Transactional
@@ -44,19 +44,19 @@ public class ProductService {
         return productRepository.save(product);
     }
 
-    public Optional<Product> update(Long id, @Valid ProductRequest req) {
-        Product findProduct = this.getProduct(id).get();
+    public Product update(Long id, @Valid ProductRequest req) {
+        Product findProduct = this.getProduct(id);
         findProduct.setName(req.getName());
         findProduct.setPrice(req.getPrice());
         findProduct.setStock(req.getStock());
         findProduct.setFlashSalePrice(req.getFlashSalePrice());
         findProduct.setFlashSaleStart(req.getFlashSaleStart());
         findProduct.setFlashSaleEnd(req.getFlashSaleEnd());
-        return Optional.of(this.create(findProduct));
+        return this.create(findProduct);
     }
 
     public void delete(Long id) {
-        Product findProduct = this.getProduct(id).get();
+        Product findProduct = this.getProduct(id);
         productRepository.delete(findProduct);
     }
 }
