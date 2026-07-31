@@ -1,10 +1,12 @@
 package com.trongphan.flashsale_api.repository;
 
 import com.trongphan.flashsale_api.entity.Product;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -37,4 +39,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     @Query("SELECT p FROM Product p")
     List<Product> findAllWithCategoryGraph();
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("Select p FROM Product p where p.id = :id")
+    Product findByIdForUpdate(@Param("id") Long id);
 }

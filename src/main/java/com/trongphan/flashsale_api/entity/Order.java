@@ -1,6 +1,6 @@
 package com.trongphan.flashsale_api.entity;
 
-import com.trongphan.flashsale_api.OrderStatus.OrderStatus;
+import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

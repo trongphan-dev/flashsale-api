@@ -1,4 +1,4 @@
-package com.trongphan.flashsale_api.OrderStatus;
+package com.trongphan.flashsale_api.orderStatus;
 
 public enum OrderStatus {
     PENDING,

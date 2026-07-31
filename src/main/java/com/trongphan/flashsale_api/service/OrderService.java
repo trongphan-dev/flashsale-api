@@ -1,13 +1,13 @@
 package com.trongphan.flashsale_api.service;
 
 
-import com.trongphan.flashsale_api.OrderStatus.OrderStatus;
 import com.trongphan.flashsale_api.dto.OrderRequest;
 import com.trongphan.flashsale_api.dto.OrderResponse;
 import com.trongphan.flashsale_api.entity.Order;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.exception.InsufficientStockException;
 import com.trongphan.flashsale_api.exception.ProductNotFoundException;
+import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 import com.trongphan.flashsale_api.repository.OrderRepository;
 import com.trongphan.flashsale_api.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;

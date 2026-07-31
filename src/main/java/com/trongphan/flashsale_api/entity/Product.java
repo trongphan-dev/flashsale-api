@@ -39,4 +39,7 @@ public class Product implements Serializable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Category category;
+
+    @Version
+    private Long version;
 }

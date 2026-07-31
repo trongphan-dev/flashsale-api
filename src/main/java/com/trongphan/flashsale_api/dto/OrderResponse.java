@@ -1,7 +1,7 @@
 package com.trongphan.flashsale_api.dto;
 
-import com.trongphan.flashsale_api.OrderStatus.OrderStatus;
 import com.trongphan.flashsale_api.entity.Order;
+import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

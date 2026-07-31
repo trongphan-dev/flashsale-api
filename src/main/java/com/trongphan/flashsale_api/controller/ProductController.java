@@ -51,4 +51,9 @@ public class ProductController {
         productService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/decreaseStock/{id}")
+    public void decreaseStockWithRetry(@PathVariable Long productId, int quantity) {
+        productService.decreaseStock(productId, quantity);
+    }
 }

@@ -13,7 +13,7 @@ public class InventoryService {
 
     private final ProductService productService;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRED)
     public void deduct(Long productId, int quantity) {
         Product p = productService.getProduct(productId);
         int stock = p.getStock();
