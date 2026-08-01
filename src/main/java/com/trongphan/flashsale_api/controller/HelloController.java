@@ -1,8 +1,8 @@
 package com.trongphan.flashsale_api.controller;
 
-import com.trongphan.flashsale_api.dto.HelloResponse;
-import org.springframework.web.bind.annotation.RequestMapping;
+import com.trongphan.flashsale_api.dto.response.HelloResponse;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController

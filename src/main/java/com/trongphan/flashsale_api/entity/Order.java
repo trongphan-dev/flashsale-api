@@ -2,8 +2,7 @@ package com.trongphan.flashsale_api.entity;
 
 import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,6 +13,9 @@ import static jakarta.persistence.FetchType.LAZY;
 @Table(name = "orders")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Order {
 
     @Id
@@ -25,6 +27,10 @@ public class Order {
     @ManyToOne(fetch = LAZY)
     private Product product;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "flash_sale_id")
+    private FlashSale flashSale;
+
     private int quantity;
 
     private BigDecimal totalPrice;
@@ -33,4 +39,9 @@ public class Order {
     private OrderStatus status;
 
     private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 }

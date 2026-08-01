@@ -1,10 +1,10 @@
 package com.trongphan.flashsale_api.service;
 
-import com.trongphan.flashsale_api.dto.ProductRequest;
-import com.trongphan.flashsale_api.dto.ProductResponse;
+import com.trongphan.flashsale_api.dto.request.ProductRequest;
+import com.trongphan.flashsale_api.dto.response.ProductResponse;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.exception.InsufficientStockException;
-import com.trongphan.flashsale_api.exception.ProductNotFoundException;
+import com.trongphan.flashsale_api.exception.ResourceNotFoundException;
 import com.trongphan.flashsale_api.repository.ProductRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -26,11 +25,7 @@ public class ProductService {
     private final ProductRepository productRepository;
 
     public Product getProduct(Long id) {
-        Optional<Product> product = productRepository.findById(id);
-        if (product.isEmpty()) {
-            throw new ProductNotFoundException(id);
-        }
-        return product.get();
+        return productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     @Transactional

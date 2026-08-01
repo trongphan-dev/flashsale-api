@@ -1,4 +1,4 @@
-package com.trongphan.flashsale_api.dto;
+package com.trongphan.flashsale_api.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;

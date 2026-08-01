@@ -1,9 +1,9 @@
 package com.trongphan.flashsale_api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.trongphan.flashsale_api.dto.ProductRequest;
+import com.trongphan.flashsale_api.dto.request.ProductRequest;
 import com.trongphan.flashsale_api.entity.Product;
-import com.trongphan.flashsale_api.exception.ProductNotFoundException;
+import com.trongphan.flashsale_api.exception.ResourceNotFoundException;
 import com.trongphan.flashsale_api.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +47,7 @@ public class ProductControllerTest {
 
     @Test
     public void getProduct_idIsNotExits_throwNotFoundException() throws Exception {
-        when(productService.getProduct(1L)).thenThrow(ProductNotFoundException.class);
+        when(productService.getProduct(1L)).thenThrow(ResourceNotFoundException.class);
 
         mockMvc.perform(get("/api/v1/products/1"))
                 .andExpect(status().isNotFound());

@@ -1,4 +1,4 @@
-package com.trongphan.flashsale_api.dto;
+package com.trongphan.flashsale_api.dto.response;
 
 import com.trongphan.flashsale_api.entity.Product;
 import lombok.AllArgsConstructor;

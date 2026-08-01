@@ -1,7 +1,7 @@
 package com.trongphan.flashsale_api.controller;
 
-import com.trongphan.flashsale_api.dto.ProductRequest;
-import com.trongphan.flashsale_api.dto.ProductResponse;
+import com.trongphan.flashsale_api.dto.request.ProductRequest;
+import com.trongphan.flashsale_api.dto.response.ProductResponse;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.service.ProductService;
 import jakarta.validation.Valid;

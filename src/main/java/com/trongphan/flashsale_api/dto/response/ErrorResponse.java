@@ -1,4 +1,4 @@
-package com.trongphan.flashsale_api.dto;
+package com.trongphan.flashsale_api.dto.response;
 
 import java.time.LocalDateTime;
 

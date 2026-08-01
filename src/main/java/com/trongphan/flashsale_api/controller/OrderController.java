@@ -1,7 +1,7 @@
 package com.trongphan.flashsale_api.controller;
 
-import com.trongphan.flashsale_api.dto.OrderRequest;
-import com.trongphan.flashsale_api.dto.OrderResponse;
+import com.trongphan.flashsale_api.dto.request.OrderRequest;
+import com.trongphan.flashsale_api.dto.response.OrderResponse;
 import com.trongphan.flashsale_api.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
