@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+
 @Repository
 public interface FlashSaleRepository extends JpaRepository<FlashSale, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -19,4 +21,9 @@ public interface FlashSaleRepository extends JpaRepository<FlashSale, Long> {
     @Query("UPDATE FlashSale f SET f.availableStock = f.availableStock - 1 " +
             "WHERE f.id = :id AND f.availableStock >= :quantity")
     int decreaseStockAtomic(@Param("id") Long id, @Param("quantity") int quantity);
+
+    @Modifying
+    @Query("UPDATE FlashSale f SET f.status = 'ENDED' " +
+            "WHERE f.status = 'ACTIVE' AND f.endAt < :now")
+    int expireExpiredFlashSale(@Param("now") LocalDateTime now);
 }
