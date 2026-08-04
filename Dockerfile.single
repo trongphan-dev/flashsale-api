@@ -1,0 +1,16 @@
+# ====================================================================
+# SINGLE-STAGE DOCKERFILE (Cách làm truyền thống - Cồng kềnh & Chậm)
+# ====================================================================
+
+FROM maven:3.9-eclipse-temurin-21
+
+WORKDIR /app
+
+# Copy toàn bộ dự án vào và build ra 1 file Fat Jar duy nhất
+COPY . .
+RUN mvn -B clean package -DskipTests
+
+EXPOSE 8080
+
+# Chạy trực tiếp file Fat Jar bằng java -jar
+ENTRYPOINT ["java", "-jar", "target/*.jar"]
