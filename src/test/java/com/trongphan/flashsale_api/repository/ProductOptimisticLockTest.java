@@ -106,7 +106,11 @@ class ProductOptimisticLockTest {
 
     @Test
     public void testDecreaseStockWithRetry() throws InterruptedException {
-        Long productId = 15L;
+        Product saveProduct = new Product();
+        saveProduct.setName("Retry Stock Product");
+        saveProduct.setPrice(BigDecimal.valueOf(100));
+        saveProduct.setStock(90);
+        Long productId = productRepository.save(saveProduct).getId();
 
         ExecutorService executorService = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -136,7 +140,11 @@ class ProductOptimisticLockTest {
 
     @Test
     public void testPessimisticLock() throws ExecutionException, InterruptedException {
-        Long productId = 15L;
+        Product saveProduct = new Product();
+        saveProduct.setName("Pessimistic Lock Product");
+        saveProduct.setPrice(BigDecimal.valueOf(100));
+        saveProduct.setStock(100);
+        Long productId = productRepository.save(saveProduct).getId();
 
         ExecutorService executorService = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
