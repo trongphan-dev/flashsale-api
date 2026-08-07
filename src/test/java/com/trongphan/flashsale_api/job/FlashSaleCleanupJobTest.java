@@ -1,5 +1,6 @@
 package com.trongphan.flashsale_api.job;
 
+import com.trongphan.flashsale_api.ContainersConfig;
 import com.trongphan.flashsale_api.entity.FlashSale;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.orderStatus.FlashSaleStatus;
@@ -8,6 +9,7 @@ import com.trongphan.flashsale_api.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -15,6 +17,7 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
+@Import(ContainersConfig.class)
 public class FlashSaleCleanupJobTest {
 
     @Autowired

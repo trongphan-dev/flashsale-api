@@ -1,5 +1,6 @@
 package com.trongphan.flashsale_api.repository;
 
+import com.trongphan.flashsale_api.ContainersConfig;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.facade.ProductStockFacade;
 import com.trongphan.flashsale_api.service.ProductService;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -18,6 +20,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
+@Import(ContainersConfig.class)
 class ProductOptimisticLockTest {
 
     @Autowired

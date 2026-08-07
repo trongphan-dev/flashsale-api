@@ -1,5 +1,6 @@
 package com.trongphan.flashsale_api.repository;
 
+import com.trongphan.flashsale_api.ContainersConfig;
 import com.trongphan.flashsale_api.entity.FlashSale;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.orderStatus.FlashSaleStatus;
@@ -7,6 +8,7 @@ import com.trongphan.flashsale_api.service.FlashSaleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
+@Import(ContainersConfig.class)
 public class FlashSaleRaceConditionTest {
     @Autowired
     private FlashSaleService flashSaleService;
@@ -45,8 +48,8 @@ public class FlashSaleRaceConditionTest {
                 .product(saveProduct)
                 .salePrice(BigDecimal.valueOf(50L))
                 .availableStock(10)
-                .startAt(LocalDateTime.of(2026, Month.JULY, 30, 20, 42))
-                .endAt(LocalDateTime.of(2026, Month.AUGUST, 31, 20, 42))
+                .startAt(LocalDateTime.now().minusHours(1))
+                .endAt(LocalDateTime.now().plusDays(7))
                 .status(FlashSaleStatus.ACTIVE)
                 .build();
         flashSaleRepository.save(flashSale);
@@ -108,8 +111,8 @@ public class FlashSaleRaceConditionTest {
                 .product(saveProduct)
                 .salePrice(BigDecimal.valueOf(50L))
                 .availableStock(10)
-                .startAt(LocalDateTime.of(2026, Month.JULY, 30, 20, 42))
-                .endAt(LocalDateTime.of(2026, Month.AUGUST, 31, 20, 42))
+                .startAt(LocalDateTime.now().minusHours(1))
+                .endAt(LocalDateTime.now().plusDays(7))
                 .status(FlashSaleStatus.ACTIVE)
                 .build();
         flashSaleRepository.save(flashSale);
