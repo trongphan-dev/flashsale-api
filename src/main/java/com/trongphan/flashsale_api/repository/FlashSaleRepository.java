@@ -1,6 +1,7 @@
 package com.trongphan.flashsale_api.repository;
 
 import com.trongphan.flashsale_api.entity.FlashSale;
+import com.trongphan.flashsale_api.orderStatus.FlashSaleStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -26,4 +27,6 @@ public interface FlashSaleRepository extends JpaRepository<FlashSale, Long> {
     @Query("UPDATE FlashSale f SET f.status = 'ENDED' " +
             "WHERE f.status = 'ACTIVE' AND f.endAt < :now")
     int expireExpiredFlashSale(@Param("now") LocalDateTime now);
+
+    long countByStatus(FlashSaleStatus status);
 }

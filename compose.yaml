@@ -8,10 +8,11 @@ services:
     ports: ["5434:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U flashsale -d flashsale"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 5
+      start_period: 40s
   app:
     build: .
     ports: ["8080:8080"]
