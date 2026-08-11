@@ -76,7 +76,7 @@ public class ProductService {
         System.out.printf("[%s] [%s] - Đã lấy được Lock DB cho product id: %d\n", Instant.now(), threadName, productId);
         int stock = p.getStock();
         try {
-            Thread.sleep(1000);
+            Thread.sleep(1500);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
