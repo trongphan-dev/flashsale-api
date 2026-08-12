@@ -87,13 +87,13 @@ public class FlashSaleRaceConditionTest {
         FlashSale updatedFlashSale = flashSaleRepository.findById(flashSale.getId()).orElseThrow();
 
         System.out.println("==================================================");
-        System.out.printf("👉 Số đơn hàng tạo ra thành công: %d (Kỳ vọng TỐI ĐA: 10)\n", actualOrderCount);
-        System.out.printf("👉 Stock còn lại dưới DB: %d\n", updatedFlashSale.getAvailableStock());
-        System.out.printf("👉 Số Thread báo Success: %d | Số Thread báo Fail: %d\n", successCounter.get(), failCounter.get());
+        System.out.printf("👉 Orders created: %d (expected max: 10)%n", actualOrderCount);
+        System.out.printf("👉 Stock remaining in DB: %d%n", updatedFlashSale.getAvailableStock());
+        System.out.printf("👉 Threads reporting success: %d | fail: %d%n", successCounter.get(), failCounter.get());
         System.out.println("==================================================");
 
         assertThat(actualOrderCount)
-                .withFailMessage("Lỗi Race Condition xuất hiện! Số đơn hàng (%d) lố quá Stock (10)", actualOrderCount)
+                .withFailMessage("Expected the no-lock path to oversell, but order count (%d) stayed within stock (10)", actualOrderCount)
                 .isGreaterThan(10L);
     }
 
@@ -150,9 +150,12 @@ public class FlashSaleRaceConditionTest {
         FlashSale updatedFlashSale = flashSaleRepository.findById(flashSale.getId()).orElseThrow();
 
         System.out.println("==================================================");
-        System.out.printf("👉 Số đơn hàng tạo ra thành công: %d (Kỳ vọng TỐI ĐA: 10)\n", actualOrderCount);
-        System.out.printf("👉 Stock còn lại dưới DB: %d\n", updatedFlashSale.getAvailableStock());
-        System.out.printf("👉 Số Thread báo Success: %d | Số Thread báo Fail: %d\n", successCounter.get(), failCounter.get());
+        System.out.printf("👉 Orders created: %d (expected max: 10)%n", actualOrderCount);
+        System.out.printf("👉 Stock remaining in DB: %d%n", updatedFlashSale.getAvailableStock());
+        System.out.printf("👉 Threads reporting success: %d | fail: %d%n", successCounter.get(), failCounter.get());
         System.out.println("==================================================");
+
+        assertThat(successCounter.get()).isEqualTo(10);
+        assertThat(updatedFlashSale.getAvailableStock()).isEqualTo(0);
     }
 }

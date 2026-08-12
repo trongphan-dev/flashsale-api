@@ -23,8 +23,6 @@ public class FlashSaleService {
 
     private final ProductService productService;
 
-    // Bản KHÔNG lock — giữ lại làm demo race condition cho FlashSaleRaceConditionTest.
-    // Không được gọi từ controller: check-then-set không nguyên tử, oversell dưới tải đồng thời.
     @Transactional
     public Long buyWithoutLock(Long flashSaleId, Long userId) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId).orElseThrow(() -> new ResourceNotFoundException(flashSaleId));
@@ -35,7 +33,7 @@ public class FlashSaleService {
 
         productService.getProduct(productId);
         if (flashSale.getStatus() != FlashSaleStatus.ACTIVE || now.isBefore(flashSale.getStartAt()) || now.isAfter(flashSale.getEndAt())) {
-            throw new IllegalStateException("Chương trình Flash Sale hiện không hoạt động!");
+            throw new IllegalStateException("Flash sale is not active");
         }
 
         int stock = flashSale.getAvailableStock();
@@ -71,7 +69,7 @@ public class FlashSaleService {
 
         productService.getProduct(productId);
         if (flashSale.getStatus() != FlashSaleStatus.ACTIVE || now.isBefore(flashSale.getStartAt()) || now.isAfter(flashSale.getEndAt())) {
-            throw new IllegalStateException("Chương trình Flash Sale hiện không hoạt động!");
+            throw new IllegalStateException("Flash sale is not active");
         }
 
         int stock = flashSale.getAvailableStock();
