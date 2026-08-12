@@ -64,7 +64,7 @@ public class FlashSaleRaceConditionTest {
         Runnable task = () -> {
             try {
                 start.await();
-                flashSaleService.buy(flashSale.getId(), 1L);
+                flashSaleService.buyWithoutLock(flashSale.getId(), 1L);
                 successCounter.incrementAndGet();
             } catch (InterruptedException e) {
                 failCounter.incrementAndGet();

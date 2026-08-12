@@ -23,8 +23,10 @@ public class FlashSaleService {
 
     private final ProductService productService;
 
+    // Bản KHÔNG lock — giữ lại làm demo race condition cho FlashSaleRaceConditionTest.
+    // Không được gọi từ controller: check-then-set không nguyên tử, oversell dưới tải đồng thời.
     @Transactional
-    public Long buy(Long flashSaleId, Long userId) {
+    public Long buyWithoutLock(Long flashSaleId, Long userId) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId).orElseThrow(() -> new ResourceNotFoundException(flashSaleId));
 
         Long productId = flashSale.getProduct().getId();
@@ -59,6 +61,9 @@ public class FlashSaleService {
     @Transactional
     public Long buyPessimistic(Long flashSaleId, Long userId) {
         FlashSale flashSale = flashSaleRepository.findByIdForUpdate(flashSaleId);
+        if (flashSale == null) {
+            throw new ResourceNotFoundException(flashSaleId);
+        }
 
         Long productId = flashSale.getProduct().getId();
 

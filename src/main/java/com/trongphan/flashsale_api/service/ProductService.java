@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -31,10 +30,6 @@ public class ProductService {
     @Transactional
     public Page<ProductResponse> getProducts(String name, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         return productRepository.search(name, minPrice, maxPrice, pageable).map(ProductResponse::from);
-    }
-
-    public List<ProductResponse> getListProduct() {
-        return productRepository.findAllWithCategoryGraph().stream().map(ProductResponse::from).toList();
     }
 
     @Transactional

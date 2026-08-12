@@ -12,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @RestController
 @RequestMapping("api/v1/products")
@@ -31,11 +30,6 @@ public class ProductController {
         return ResponseEntity.ok(productService.getProducts(name, minPrice, maxPrice, pageable));
     }
 
-    @GetMapping("/getAll")
-    public ResponseEntity<List<ProductResponse>> getProducts() {
-        return ResponseEntity.ok(productService.getListProduct());
-    }
-
     @PostMapping
     public ResponseEntity create(@RequestBody @Valid Product product) {
         return ResponseEntity.ok(productService.create(product));
@@ -50,10 +44,5 @@ public class ProductController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/decreaseStock/{id}")
-    public void decreaseStockWithRetry(@PathVariable Long productId, int quantity) {
-        productService.decreaseStock(productId, quantity);
     }
 }

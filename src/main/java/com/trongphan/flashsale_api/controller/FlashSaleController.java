@@ -30,7 +30,7 @@ public class FlashSaleController {
     public ResponseEntity<String> buy(
             @PathVariable("id") Long id,
             @Valid @RequestBody BuyFlashSaleRequest request) {
-        Long orderId = flashSaleService.buy(id, request.userId());
+        Long orderId = flashSaleService.buyPessimistic(id, request.userId());
         return ResponseEntity.ok("Order successfully! order id: " + orderId);
     }
 }
