@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -37,6 +38,7 @@ class ProductOptimisticLockTest {
 
     @Test
     @DisplayName("2 thread cùng update 1 record -> Đúng 1 thread thành công, 1 thread nhận OptimisticLockingException")
+    @Transactional
     void testOptimisticLockingConflict() throws InterruptedException {
         // 1. Chuẩn bị dữ liệu ban đầu
         Product saveProduct = new Product();

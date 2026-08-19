@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,6 +21,7 @@ public class FetchJoinAndGraphTest {
     private ProductRepository productRepository;
 
     @Test
+    @Transactional
     public void fetchJoin_dropsProductWithoutCategory_butEntityGraphKeepsIt() {
         Product orphan = new Product();
         orphan.setName("No Category Product");

@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.Month;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -34,6 +34,7 @@ public class FlashSaleRaceConditionTest {
     private ProductRepository productRepository;
 
     @Test
+    @Transactional
     public void testFlashSale_raceCondition() throws InterruptedException {
         int totalUsers = 100;
 
@@ -98,6 +99,7 @@ public class FlashSaleRaceConditionTest {
     }
 
     @Test
+    @Transactional
     public void testFlashSale_PessimisticLock() throws InterruptedException {
         int totalUsers = 100;
 

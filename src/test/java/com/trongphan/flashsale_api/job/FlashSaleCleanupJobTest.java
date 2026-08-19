@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -30,6 +31,7 @@ public class FlashSaleCleanupJobTest {
     private FlashSaleCleanupJob flashSaleCleanupJob;
 
     @Test
+    @Transactional
     public void testFlashSaleCleanupJob_success() {
         Product product = new Product();
         product.setName("Laptop");

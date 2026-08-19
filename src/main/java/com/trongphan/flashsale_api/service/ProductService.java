@@ -9,7 +9,9 @@ import com.trongphan.flashsale_api.repository.ProductRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +31,11 @@ public class ProductService {
 
     @Transactional
     public Page<ProductResponse> getProducts(String name, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
-        return productRepository.search(name, minPrice, maxPrice, pageable).map(ProductResponse::from);
+        Sort idSort = Sort.by(Sort.Direction.DESC, "id");
+        Sort finalSort = pageable.getSort().isSorted() ? pageable.getSort().and(idSort) : idSort;
+
+        Pageable stablePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), finalSort);
+        return productRepository.search(name, minPrice, maxPrice, stablePageable).map(ProductResponse::from);
     }
 
     @Transactional
@@ -37,6 +43,7 @@ public class ProductService {
         return productRepository.save(product);
     }
 
+    @Transactional
     public Product update(Long id, @Valid ProductRequest req) {
         Product findProduct = this.getProduct(id);
         findProduct.setName(req.getName());
@@ -45,7 +52,7 @@ public class ProductService {
         findProduct.setFlashSalePrice(req.getFlashSalePrice());
         findProduct.setFlashSaleStart(req.getFlashSaleStart());
         findProduct.setFlashSaleEnd(req.getFlashSaleEnd());
-        return this.create(findProduct);
+        return productRepository.save(findProduct);
     }
 
     public void delete(Long id) {
