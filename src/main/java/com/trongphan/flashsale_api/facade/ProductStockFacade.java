@@ -24,9 +24,9 @@ public class ProductStockFacade {
         while (true) {
             try {
                 count++;
-                log.info("Lần thử thứ {}/{} - Giảm stock sản phẩm ID: {}", count, MAX_RETRIES, productId);
+//                log.info("Lần thử thứ {}/{} - Giảm stock sản phẩm ID: {}", count, MAX_RETRIES, productId);
                 productService.decreaseStock(productId, quantity);
-                log.info("Thành công giảm stock ở lần thử thứ {}", count);
+//                log.info("Thành công giảm stock ở lần thử thứ {}", count);
                 return;
             } catch (ObjectOptimisticLockingFailureException e) {
                 log.warn("Xung đột Version (Optimistic Lock) tại lần thử thứ {}", count);

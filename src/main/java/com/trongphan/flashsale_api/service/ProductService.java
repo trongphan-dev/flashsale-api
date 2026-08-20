@@ -77,11 +77,11 @@ public class ProductService {
         Product p = productRepository.findByIdForUpdate(productId);
         System.out.printf("[%s] [%s] - Đã lấy được Lock DB cho product id: %d\n", Instant.now(), threadName, productId);
         int stock = p.getStock();
-        try {
-            Thread.sleep(1500);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        // try {
+        //     Thread.sleep(1500);
+        // } catch (InterruptedException e) {
+        //     Thread.currentThread().interrupt();
+        // }
         if (quantity > stock) {
             throw new InsufficientStockException(productId);
         }

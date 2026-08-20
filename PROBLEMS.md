@@ -38,6 +38,8 @@ Nhật ký các bug/vấn đề thật đã gặp trong project, theo format: **
 
 **Pitfall cùng gốc — self-invocation.** `@Transactional`/`@Retryable` hoạt động bằng proxy bọc quanh bean; gọi method từ **chính class đó** (`this.method()`) là đi thẳng, không qua proxy → annotation im lặng không chạy, không báo lỗi gì. Đây là lý do retry cho optimistic lock được tách ra [ProductStockFacade](src/main/java/com/trongphan/flashsale_api/facade/ProductStockFacade.java): facade gọi `productService.decreaseStock` **từ bean khác** nên đi qua proxy, `@Transactional` + retry theo `@Version` kích hoạt thật (kiểm chứng trong `ProductOptimisticLockTest`).
 
+**Case thứ hai cùng bệnh (audit 19/08).** `ProductService.update` gọi `create` trong cùng class — `@Transactional` của `create` không kích hoạt qua đường gọi đó. Fix: `update` tự quản transaction của mình (`@Transactional` + thao tác repository trực tiếp), không mượn method cùng class. Bài học audit: self-invocation không tự lộ — phải chủ động rà mọi cặp method `@Transactional` gọi nhau nội bộ.
+
 **Trade-off.** `noRollbackFor` là quyết định per-exception: phải phân loại rõ exception nào là nghiệp vụ dự kiến (commit tiếp) vs lỗi thật (rollback). Phân loại sai chiều là lưu dữ liệu rác vào DB. Phương án thay thế REQUIRES_NEW bị loại: deduct commit độc lập, nếu phần sau của placeOrder fail thì stock đã trừ mà order rollback — mất nhất quán.
 
 ---
@@ -51,3 +53,39 @@ Nhật ký các bug/vấn đề thật đã gặp trong project, theo format: **
 **Fix.** Flyway: schema là chuỗi migration bất biến `V1__create_category_product` → `V2__create_orders` → `V3__create_flash_sale` → `V4__seed_data`, có checksum, chạy theo thứ tự, ghi sổ vào bảng `flyway_schema_history`. Hibernate chuyển về `ddl-auto: validate` — chỉ đối chiếu entity với schema, phát hiện lệch là fail fast lúc khởi động thay vì lặng lẽ sửa. Test chạy PostgreSQL thật qua Testcontainers nên toàn bộ chuỗi migration được verify trên CI mỗi lần push.
 
 **Trade-off.** Mọi thay đổi schema phải viết migration mới (kể cả sửa 1 cột) và migration đã push là bất biến — sửa checksum cũ là Flyway từ chối chạy. Chậm hơn `ddl-auto` lúc prototyping, đổi lại schema thành code: review được trong PR, tái lập được y hệt trên máy mới, CI, và production.
+
+---
+
+## 5. Phân trang không ổn định — ORDER BY thiếu tie-break (audit 19/08)
+
+**Hiện tượng.** `ProductRepository.search()` và các finder nhận `Pageable` để client tự quyết sort. Sort theo cột **không unique** (vd `price` — nhiều sản phẩm cùng giá) thì Postgres không đảm bảo thứ tự giữa các dòng bằng nhau → hai lần query cùng trang có thể trả thứ tự khác nhau → **dòng bị lặp hoặc biến mất khi lật trang**. Bug không hiện ở dev (data ít, plan ổn định), chỉ lộ trên data thật.
+
+**Root cause.** SQL không có ORDER BY toàn phần thì thứ tự trong nhóm giá trị bằng nhau là undefined behavior — phụ thuộc plan, parallel worker, vacuum. Phân trang = cắt lát một thứ tự; thứ tự không ổn định thì lát cắt không khớp nhau.
+
+**Fix.** Service luôn nối `id` (unique) vào cuối sort: sort trống → default `Sort.by("id")`, có sort → `sort.and(Sort.by("id"))`. Test chứng minh phải sort theo **cột không unique** (nhiều row cùng `price`) rồi assert hai trang không giao nhau — bản test đầu sort theo `id` là vô nghĩa vì id vốn unique, có fix hay không cũng xanh.
+
+**Trade-off.** Ép thêm một khoá sort phụ — chi phí gần 0 (id đã có index PK), đổi lấy thứ tự ổn định tuyệt đối. Đây là loại lỗi audit tìm ra chứ không phải bug report tìm ra: chưa ai kêu, nhưng chắc chắn sẽ nổ khi có người lật trang trên data trùng giá trị.
+
+---
+
+## 6. StaleObjectStateException trong test — tái sử dụng entity detached (20/08)
+
+**Hiện tượng.** Test seed 4 sản phẩm bằng **một object duy nhất** trong vòng lặp (`saveAndFlush` 4 lần, đổi name mỗi lần) → lần lặp thứ 3 nổ `Row was updated or deleted by another transaction`. "Another transaction" thực ra là chính lần save trước đó.
+
+**Root cause.** Lần 1: object chưa có id → `persist`, được gán `id, version=0`, commit xong thành detached. Lần 2: object có id → `save()` đi nhánh **`merge`** → UPDATE, DB version lên 1 — nhưng `merge` trả về **một instance managed khác**, object gốc trong tay vẫn giữ `version=0`. Lần 3: `UPDATE ... WHERE version=0` trúng 0 row → Hibernate kết luận xung đột optimistic lock. Đúng cơ chế `@Version` của chính project, tự cắn mình trong test.
+
+**Fix.** (a) Ý đồ dữ liệu: tạo **object mới mỗi vòng lặp** — muốn 4 row thì phải 4 entity. (b) Idiom nhớ đời: cần dùng tiếp entity sau save thì luôn hứng giá trị trả về `entity = repository.save(entity)`.
+
+**Bài học kèm — Testcontainers không cách ly giữa các test.** Container là `@Bean` trong Spring context, context được cache cho cả lần chạy → mọi test class dùng chung một DB. Data test này bơm vào sẽ nằm đó khi test khác chạy. Quy ước chốt: test đọc/ghi thường → `@Transactional` (rollback tự động); test concurrency/locking → cần commit thật, tự dọn bằng `@AfterEach`.
+
+---
+
+## Sổ audit tuần 6 (kết luận có bằng chứng)
+
+| # | Mục | Kết luận |
+|---|---|---|
+| ① | Self-invocation | **2 case tìm thấy, đã fix** — retry facade (từ trước) + `update` gọi `create` cùng class (19/08). Đã rà callers của mọi method `@Transactional` |
+| ② | HHH000104 pagination + fetch | **Không có case** — bằng chứng: các query phân trang không fetch collection; 2 query fetch là ManyToOne `category`, không phân trang |
+| ③ | ORDER BY tie-break | **Có bug thật, đã fix** — entry 5 |
+| ⑥ | CI chặn khi test fail | **PASS** — `mvnw -B verify` (không skip test) + job image `needs: build` + chỉ chạy trên main → test đỏ là không có image |
+| ④⑤ | Health chạm DB · jarmode | *(đang làm 20/08 — điền kết quả vào đây)* |
