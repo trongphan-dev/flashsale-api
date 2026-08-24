@@ -27,11 +27,20 @@ public class FetchJoinAndGraphTest {
         orphan.setName("No Category Product");
         orphan.setPrice(BigDecimal.valueOf(100));
         orphan.setStock(10);
-        productRepository.save(orphan);
+        Long orphanId = productRepository.save(orphan).getId();
 
         List<Product> viaFetchJoin = productRepository.findAllWithCategory();
         List<Product> viaGraph = productRepository.findAllWithCategoryGraph();
 
-        assertThat(viaGraph).hasSize(viaFetchJoin.size() + 1);
+        assertThat(viaFetchJoin).extracting(Product::getId)
+                .as("JOIN FETCH = inner join -> product khong co category bi DROP")
+                .doesNotContain(orphanId);
+
+        assertThat(viaGraph).extracting(Product::getId)
+                .as("@EntityGraph = left outer join -> product khong co category duoc GIU")
+                .contains(orphanId);
+
+        assertThat(viaGraph).extracting(Product::getId)
+                .containsAll(viaFetchJoin.stream().map(Product::getId).toList());
     }
 }
