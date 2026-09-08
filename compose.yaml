@@ -13,6 +13,15 @@ services:
       timeout: 3s
       retries: 5
       start_period: 40s
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 40s
   app:
     build: .
     ports: ["8080:8080"]

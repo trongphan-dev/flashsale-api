@@ -4,6 +4,7 @@ import com.trongphan.flashsale_api.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
@@ -19,17 +20,15 @@ public class ProductStockFacade {
 
     private final ProductService productService;
 
+    @CacheEvict(value = "products_details", key = "#id")
     public void decreaseStockWithRetry(Long productId, int quantity) {
         int count = 0;
         while (true) {
             try {
                 count++;
-//                log.info("Lần thử thứ {}/{} - Giảm stock sản phẩm ID: {}", count, MAX_RETRIES, productId);
                 productService.decreaseStock(productId, quantity);
-//                log.info("Thành công giảm stock ở lần thử thứ {}", count);
                 return;
             } catch (ObjectOptimisticLockingFailureException e) {
-                log.warn("Xung đột Version (Optimistic Lock) tại lần thử thứ {}", count);
                 if (count > MAX_RETRIES) {
                     throw new IllegalStateException("FAIL WHEN DECREASE PRODUCT STOCK");
                 }

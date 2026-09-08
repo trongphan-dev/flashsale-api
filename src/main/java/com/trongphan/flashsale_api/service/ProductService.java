@@ -8,6 +8,8 @@ import com.trongphan.flashsale_api.exception.ResourceNotFoundException;
 import com.trongphan.flashsale_api.repository.ProductRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +31,11 @@ public class ProductService {
         return productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
+    @Cacheable(value = "products_details", key = "#id")
+    public ProductResponse getProductDetails(Long id) {
+        return productRepository.findWithCategoryById(id).map(ProductResponse::from).orElseThrow(() -> new ResourceNotFoundException(id));
+    }
+
     @Transactional
     public Page<ProductResponse> getProducts(String name, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         Sort idSort = Sort.by(Sort.Direction.DESC, "id");
@@ -44,6 +51,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products_details", key = "#id")
     public Product update(Long id, @Valid ProductRequest req) {
         Product findProduct = this.getProduct(id);
         findProduct.setName(req.getName());
