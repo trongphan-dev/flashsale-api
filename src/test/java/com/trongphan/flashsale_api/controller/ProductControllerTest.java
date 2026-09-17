@@ -2,6 +2,7 @@ package com.trongphan.flashsale_api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.trongphan.flashsale_api.dto.request.ProductRequest;
+import com.trongphan.flashsale_api.dto.response.ProductResponse;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.exception.ResourceNotFoundException;
 import com.trongphan.flashsale_api.service.ProductService;
@@ -34,11 +35,12 @@ public class ProductControllerTest {
 
     @Test
     public void getProduct_whenExits_return200WithName() throws Exception {
-        Product response = new Product();
-        response.setId(1L);
-        response.setName("iPhone");
-        response.setPrice(new BigDecimal("999"));
-        when(productService.getProduct(1L)).thenReturn(response);
+        ProductResponse response = ProductResponse.builder()
+                .id(1L)
+                .name("iPhone")
+                .price(new BigDecimal("999"))
+                .build();
+        when(productService.getProductDetails(1L)).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/products/1"))
                 .andExpect(status().isOk())
@@ -47,7 +49,7 @@ public class ProductControllerTest {
 
     @Test
     public void getProduct_idIsNotExits_throwNotFoundException() throws Exception {
-        when(productService.getProduct(1L)).thenThrow(ResourceNotFoundException.class);
+        when(productService.getProductDetails(1L)).thenThrow(ResourceNotFoundException.class);
 
         mockMvc.perform(get("/api/v1/products/1"))
                 .andExpect(status().isNotFound());
