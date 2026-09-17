@@ -1,6 +1,7 @@
 package com.trongphan.flashsale_api.service;
 
 
+import com.trongphan.flashsale_api.dto.OrderCreatedEvent;
 import com.trongphan.flashsale_api.dto.request.OrderRequest;
 import com.trongphan.flashsale_api.dto.response.OrderResponse;
 import com.trongphan.flashsale_api.entity.Order;
@@ -11,10 +12,12 @@ import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 import com.trongphan.flashsale_api.repository.OrderRepository;
 import com.trongphan.flashsale_api.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Service
@@ -24,6 +27,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final InventoryService inventoryService;
+    private final KafkaTemplate<String, OrderCreatedEvent> kafkaTemplate;
 
     @Transactional
     public OrderResponse placeOrder(OrderRequest orderRequest) {
@@ -45,6 +49,7 @@ public class OrderService {
         try {
             inventoryService.deduct(productId, qty);
             order.setStatus(OrderStatus.CONFIRMED);
+            kafkaTemplate.send("order-created", String.valueOf(order.getId()), new OrderCreatedEvent(order.getId(), product.getId(), order.getQuantity(), Instant.now()));
         } catch (InsufficientStockException e) {
             order.setStatus(OrderStatus.FAILED);
         }
