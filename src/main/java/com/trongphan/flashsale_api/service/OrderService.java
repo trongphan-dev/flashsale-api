@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -49,7 +50,7 @@ public class OrderService {
         try {
             inventoryService.deduct(productId, qty);
             order.setStatus(OrderStatus.CONFIRMED);
-            kafkaTemplate.send("order-created", String.valueOf(order.getId()), new OrderCreatedEvent(order.getId(), product.getId(), order.getQuantity(), Instant.now()));
+            kafkaTemplate.send("order-created", String.valueOf(order.getId()), new OrderCreatedEvent(UUID.randomUUID(), order.getId(), product.getId(), order.getQuantity(), Instant.now()));
         } catch (InsufficientStockException e) {
             order.setStatus(OrderStatus.FAILED);
         }

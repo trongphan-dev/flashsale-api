@@ -89,3 +89,141 @@ Nhật ký các bug/vấn đề thật đã gặp trong project, theo format: **
 | ③ | ORDER BY tie-break | **Có bug thật, đã fix** — entry 5 |
 | ⑥ | CI chặn khi test fail | **PASS** — `mvnw -B verify` (không skip test) + job image `needs: build` + chỉ chạy trên main → test đỏ là không có image |
 | ④⑤ | Health chạm DB · jarmode | *(đang làm 20/08 — điền kết quả vào đây)* |
+
+---
+
+## 7. Cache-aside với Redis — số đo, và hai cái bẫy (10/09)
+
+**Số đo.** `GET /api/v1/products/{id}`, n=199 mỗi nhóm, warm-up 50 call mỗi đường, **connection keep-alive** (một process curl, 200 URL):
+
+| | p50 | p95 | p99 | max |
+|---|---|---|---|---|
+| MISS — xuống Postgres | 3,85 ms | 5,35 ms | 6,39 ms | 7,07 ms |
+| **HIT — từ Redis** | **1,42 ms** | **2,15 ms** | 2,81 ms | 3,73 ms |
+| | 2,7× | 2,5× | | |
+
+*MISS được tạo bằng `redis-cli -r 100000 -i 0 FLUSHDB` chạy ở process nền, `DBSIZE=0` sau khi đo xác nhận. Vẫn có thể lọt vài call hit trong khe giữa PUT và FLUSHDB kế tiếp — p50 cách nhau 2,7× nên không ảnh hưởng kết luận.*
+
+**Bẫy 1 — đo sai dụng cụ trước khi đo hệ thống.** Lần đo đầu ra `HIT p95 = 23,4 ms` **tệ hơn** `MISS p95 = 20,0 ms`, và 20/200 call HIT vượt 20 ms. Vô lý: đường cache không thể chậm hơn đường DB ở đuôi.
+
+*Root cause:* mỗi phép đo là **một process `curl` mới + một TCP connect mới**, qua Docker Desktop trên Windows. Chi phí đó rơi vào đuôi phân bố và át hoàn toàn thời gian thật của ứng dụng — phân bố hai đỉnh, p50 sạch nhưng p95 là nhiễu.
+
+*Bằng chứng:* đo lại đúng cùng endpoint, cùng máy, chỉ đổi sang **tái dùng connection** → `p95: 23,4 ms → 2,15 ms`, số call vượt 20 ms: **20/200 → 0/199**.
+
+*Bài học:* **chi phí dụng cụ đo ≈ 2,8 ms** (HIT per-process p50 4,2 − HIT keep-alive p50 1,42). Khi chi phí đó cùng cỡ với thứ đang đo thì mọi con số đuôi là rác. Trước khi tin p95, phải đo p95 của chính cái thước.
+
+**Bẫy 2 — `time-to-live` bị Spring bỏ qua, cache chạy TTL vô hạn.** Cấu hình đặt sai nhánh:
+
+```yaml
+# SAI — cache nằm dưới spring.data
+spring:
+  data:
+    cache:
+      type: redis
+      redis:
+        time-to-live: 600000
+
+# ĐÚNG — cache ngang hàng data
+spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000
+      cache-null-values: false
+  data:
+    redis:
+      timeout: 200ms
+      connect-timeout: 200ms
+```
+
+*Cách phát hiện:* `redis-cli TTL products_details::1` → **`-1`** (không hết hạn) thay vì `~600`. Property sai nhánh thì Spring Boot **không báo lỗi**, chỉ im lặng dùng default.
+
+*Vì sao không phải lỗi chính tả:* TTL là **chặn trên duy nhất** cho hai kịch bản stale — (a) reader nạp giá cũ vào cache sau khi writer đã evict; (b) `@CacheEvict` thất bại vì Redis chết, DB đã commit giá mới mà cache còn giá cũ. Không có TTL thì giá trị sai nằm trong Redis **vĩnh viễn**.
+
+**Degrade — `timeout` và `CacheErrorHandler` là hai việc khác nhau.** `timeout` biến *treo* thành *exception*; `CacheErrorHandler` biến *exception* thành *degrade*. Thiếu timeout thì request đứng ở `GET` và handler không bao giờ chạy → test `docker pause` fail dù đã có handler.
+
+`@Cacheable` mặc định dùng `SimpleCacheErrorHandler` — **rethrow**, nên Redis chết là endpoint trả 500. Phải implement `CachingConfigurer.errorHandler()`; khai một bean `CacheErrorHandler` trơ trọi thì **Spring bỏ qua**.
+
+Quyết định thiết kế ở `handleCacheEvictError`: **vẫn nuốt lỗi, nhưng log mức ERROR**. Lý do — lúc evict fail thì transaction DB **đã commit**; ném exception ra chỉ khiến caller tưởng update thất bại trong khi nó đã thành công. Đổi một lỗi dữ liệu **có chặn trên là TTL** thành một lỗi sai sự thật là lỗ.
+
+---
+
+## 8. Kafka không khởi động được — `listeners` và `advertised.listeners` là hai thứ khác nhau (16/09)
+
+**Triệu chứng.** `docker compose up -d kafka` → container chết ngay, log:
+
+```
+java.lang.IllegalArgumentException: requirement failed:
+advertised.listeners cannot use the nonroutable meta-address 0.0.0.0.
+Use a routable IP address.
+  at kafka.server.KafkaConfig.validateValues(KafkaConfig.scala:1022)
+  at kafka.tools.StorageTool$.execute(StorageTool.scala:79)
+```
+
+Chết ở bước **format storage**, tức trước cả khi broker lên — Kafka validate config rồi mới chạy.
+
+**Khó hiểu ở chỗ:** `KAFKA_ADVERTISED_LISTENERS` của tôi **không hề có** `0.0.0.0`:
+
+```yaml
+KAFKA_LISTENERS:            PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092    # ← không có 0.0.0.0
+```
+
+### Khái niệm — hai địa chỉ, hai nhiệm vụ ngược hướng nhau
+
+| | `listeners` | `advertised.listeners` |
+|---|---|---|
+| Nghĩa | broker **mở tai** ở đâu (bind) | địa chỉ broker **bảo client gọi lại** |
+| Hướng | vào trong | ra ngoài |
+| `0.0.0.0` hợp lệ? | ✅ "nghe trên mọi card mạng" | ❌ **vô nghĩa** — không ai quay số vào "mọi nơi" |
+
+*Ví von:* `listeners` = những đường dây điện thoại cắm vào nhà. `advertised.listeners` = số in trên danh thiếp. Cắm bao nhiêu dây cũng được, nhưng in "0.0.0.0" lên danh thiếp thì không ai gọi được.
+
+**Vì sao cần advertised — client Kafka nối HAI bước:**
+
+```
+Bước 1: client ──► bootstrap-servers (địa chỉ mình cấu hình)
+               ◄── metadata: "partition này nằm ở broker X, địa chỉ X là <advertised>"
+Bước 2: client ──► ĐỊA CHỈ VỪA NHẬN  ← produce/consume thật xảy ra ở đây
+```
+
+Bước 1 chỉ để **hỏi đường**. Bước 2 mới làm việc. Kafka có nhiều broker, dữ liệu chia theo partition, nên client phải nối **thẳng** tới broker giữ partition mình cần → broker buộc phải tự khai địa chỉ.
+
+### Root cause
+
+1. `advertised.listeners` **tự điền từ `listeners`** cho listener nào không khai riêng.
+2. Từ **Kafka 3.9** (KRaft quorum động, KIP-853), listener **CONTROLLER cũng bị đem đi quảng cáo** — bản ≤3.8 thì không. *Đây là lý do tutorial cũ copy vào 3.9 là gãy.*
+3. CONTROLLER không có trong dòng advertised → lấy fallback từ `listeners` → `0.0.0.0:9093` → validate chặn.
+
+Và **không chữa được bằng cách thêm CONTROLLER vào `advertised.listeners`** — Kafka cấm. Chỗ duy nhất sửa được là dòng `listeners`.
+
+### Cách sửa — một từ
+
+```yaml
+KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://localhost:9093
+                                          #          ↑ 0.0.0.0 → localhost
+```
+
+Được vì đang chạy **combined mode 1 node**: controller chỉ nói chuyện với chính nó qua loopback, khớp luôn `KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093`. Sau khi sửa → `Kafka Server started`.
+
+### 🔴 Bẫy KẾ TIẾP — chưa dính, nhưng sẽ dính khi app vào compose
+
+`advertised` hiện là `localhost:9092`, **chỉ đúng cho client chạy trên host** (app chạy từ IDE qua port mapping) — giống hệt cách postgres `localhost:5434` và redis `localhost:6379` đang dùng.
+
+Khi app chạy **trong** compose và bootstrap bằng `kafka:9092`:
+- bước 1 **thành công** — nối được
+- bước 2 broker bảo *"gọi localhost:9092"* → app quay số vào **chính container của nó** → treo
+
+> **Triệu chứng: bootstrap được nhưng produce/consume timeout.** Trông như Kafka chết, thực ra Kafka sống và đang chỉ sai đường.
+
+Chữa bằng **hai listener riêng** (cần khi đưa Kafka lên prod):
+
+```yaml
+KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:19092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://localhost:9093
+KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,PLAINTEXT_HOST://localhost:9092
+KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+```
+
+App trong compose bootstrap `kafka:19092`, app từ IDE bootstrap `localhost:9092` — mỗi client nhận về địa chỉ đúng với "thế giới" của nó.
+
+**Bài học chung:** khai advertised theo **thế giới của client**, không theo thế giới của broker. Cùng một tầng với câu *"vì sao app trong container gọi `localhost:5432` không ra Postgres"*.
