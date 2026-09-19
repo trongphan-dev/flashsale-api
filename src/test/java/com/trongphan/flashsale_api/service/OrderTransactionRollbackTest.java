@@ -50,7 +50,7 @@ class OrderTransactionRollbackTest {
 
         long ordersBefore = orderRepository.count();
 
-        OrderResponse response = orderService.placeOrder(request);
+        OrderResponse response = orderService.createOrder(request);
 
         assertThat(response.status()).isEqualTo(OrderStatus.FAILED);
         assertThat(orderRepository.count()).isEqualTo(ordersBefore + 1);

@@ -5,14 +5,15 @@ import com.trongphan.flashsale_api.dto.OrderCreatedEvent;
 import com.trongphan.flashsale_api.dto.request.OrderRequest;
 import com.trongphan.flashsale_api.dto.response.OrderResponse;
 import com.trongphan.flashsale_api.entity.Order;
+import com.trongphan.flashsale_api.entity.Outbox;
 import com.trongphan.flashsale_api.entity.Product;
 import com.trongphan.flashsale_api.exception.InsufficientStockException;
 import com.trongphan.flashsale_api.exception.ResourceNotFoundException;
 import com.trongphan.flashsale_api.orderStatus.OrderStatus;
 import com.trongphan.flashsale_api.repository.OrderRepository;
+import com.trongphan.flashsale_api.repository.OutboxRepository;
 import com.trongphan.flashsale_api.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +27,17 @@ import java.util.UUID;
 public class OrderService {
 
     private final ProductRepository productRepository;
+
     private final OrderRepository orderRepository;
+
     private final InventoryService inventoryService;
-    private final KafkaTemplate<String, OrderCreatedEvent> kafkaTemplate;
+
+    private final OutboxRepository outboxRepository;
+
+    private final OutboxEventSerializer outboxEventSerializer;
 
     @Transactional
-    public OrderResponse placeOrder(OrderRequest orderRequest) {
+    public OrderResponse createOrder(OrderRequest orderRequest) {
         Long userId = orderRequest.getUserId();
         Long productId = orderRequest.getProductId();
         int qty = orderRequest.getQty();
@@ -50,7 +56,18 @@ public class OrderService {
         try {
             inventoryService.deduct(productId, qty);
             order.setStatus(OrderStatus.CONFIRMED);
-            kafkaTemplate.send("order-created", String.valueOf(order.getId()), new OrderCreatedEvent(UUID.randomUUID(), order.getId(), product.getId(), order.getQuantity(), Instant.now()));
+            Instant now = Instant.now();
+            OrderCreatedEvent orderCreatedEvent = new OrderCreatedEvent(UUID.randomUUID(), order.getId(), product.getId(), order.getQuantity(), now);
+
+            String orderCreatedTopic = "order-created";
+            String jsonPayload = outboxEventSerializer.serialize(orderCreatedEvent);
+            Outbox outbox = new Outbox();
+            outbox.setId(UUID.randomUUID());
+            outbox.setMsgKey(String.valueOf(order.getId()));
+            outbox.setTopic(orderCreatedTopic);
+            outbox.setPayload(jsonPayload);
+            outbox.setCreatedAt(now);
+            outboxRepository.save(outbox);
         } catch (InsufficientStockException e) {
             order.setStatus(OrderStatus.FAILED);
         }

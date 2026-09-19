@@ -17,10 +17,6 @@ public class OrderConsumer {
     @KafkaListener(topics = "order-created", groupId = "inventory-service")
     @Transactional
     public void onOrderCreated(OrderCreatedEvent orderCreatedEvent) {
-        int insertRow = processedEventRepository.register(orderCreatedEvent.eventId());
-        if (insertRow == 0) {
-            return;
-        }
-        inventoryService.deduct(orderCreatedEvent.productId(), orderCreatedEvent.quantity());
+        processedEventRepository.register(orderCreatedEvent.eventId());
     }
 }

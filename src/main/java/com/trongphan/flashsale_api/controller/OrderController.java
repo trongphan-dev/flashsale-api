@@ -20,6 +20,6 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<OrderResponse> order(@RequestBody @Valid OrderRequest orderRequest) {
-        return ResponseEntity.ok(orderService.placeOrder(orderRequest));
+        return ResponseEntity.ok(orderService.createOrder(orderRequest));
     }
 }
