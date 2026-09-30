@@ -227,3 +227,72 @@ KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,P
 App trong compose bootstrap `kafka:19092`, app từ IDE bootstrap `localhost:9092` — mỗi client nhận về địa chỉ đúng với "thế giới" của nó.
 
 **Bài học chung:** khai advertised theo **thế giới của client**, không theo thế giới của broker. Cùng một tầng với câu *"vì sao app trong container gọi `localhost:5432` không ra Postgres"*.
+
+---
+
+## 9. Load test flash-sale: cổ chai là KHOÁ, không phải index (23/09/2026)
+
+### Tham số
+
+| Tham số | Lần A *(không hợp lệ)* | Lần B *(hợp lệ)* |
+|---|---|---|
+| threads khai | 200 | 200 |
+| ramp (s) | 30 | 10 |
+| cách dừng | `loops=5` | `duration=60` |
+| **MAX allThreads đo được** | **2** ❌ | **202** ✅ |
+| Error % | 0% | 0% |
+| #samples | 1.000 | 11.935 |
+| HikariCP pool | 10 (mặc định) | 10 (mặc định) |
+
+### Kết quả
+
+| | Lần A | Lần B |
+|---|---|---|
+| p50 | 7 ms | **959 ms** |
+| p95 | 13 ms | **1.126 ms** |
+| p99 | 16 ms | **1.184 ms** |
+| throughput | 33,5/s | **196/s** |
+| min | 5 ms | 18 ms |
+
+### Ba lần đo hỏng trước khi có một lần đúng
+
+1. **Err 100%** — `flash_sales.status = ENDED`, `end_at` đã qua từ 13/08. Code ném
+   `IllegalStateException("Flash sale is not active")` → handler map thành **409**, *trùng mã
+   với "Sold out"*. Nhìn con số 409 không phân biệt được hai nguyên nhân.
+2. **Concurrency = 2 dù khai 200** — `loops=5` khiến mỗi thread làm 5 request (~40ms) rồi
+   chết, trong khi ramp kéo 30s ⇒ thread trước chết từ lâu thread sau mới vào, **không bao
+   giờ chồng nhau**. Báo cáo vẫn xanh 100% PASS, p99 = 16ms. **Số đẹp, phép đo vô nghĩa.**
+3. Sửa sang `scheduler + duration=60` → thread sống suốt 60s → concurrency thật 200.
+
+> 🔑 **Luật rút ra: trước khi tin p99, kiểm ba thứ —** Error% = 0 · `allThreads` đúng bằng số
+> mình khai · dữ liệu cho phép chạy đường thành công. Cùng họ với bài học đã ghi ở
+> `scripts/bench-cache.sh`: *đo p95 của chính cái thước trước khi tin p95 của hệ thống.*
+
+### Chẩn đoán
+
+`pg_stat_activity` trong lúc chạy — cả 5 dòng active đều là **cùng một query**
+(`findByIdForUpdate` = `SELECT ... FOR UPDATE` trên `flash_sales`):
+
+```
+wait_event_type | wait_event    | số dòng
+Lock            | transactionid | 1     <- người kế tiếp, chờ transaction đang giữ commit
+Lock            | tuple         | 4     <- chờ SUẤT xếp hàng (Postgres ép nhận dòng theo thứ tự)
+```
+
+**Cổ chai = tranh chấp khoá trên MỘT dòng, không phải thiếu index.**
+200 người cùng mua một đợt sale ⇒ tất cả `FOR UPDATE` đúng `flash_sales.id = 1` ⇒ đoạn đó
+bị **tuần tự hoá**, mỗi lúc chỉ một transaction vào được.
+
+**Bằng chứng số học:** độ trễ tăng **137×** (7ms → 959ms) mà throughput chỉ tăng **5,8×**
+(33,5 → 196/s) — chữ ký của hệ thống **đã bão hoà**.
+Kiểm bằng định luật Little: `196/s × 0,93s ≈ 182 ≈ 200` ⇒ gần như mọi user lúc nào cũng đang chờ.
+Trần tính được: `1/196 ≈ 5,1ms` là thời gian mỗi transaction giữ khoá. **Thêm thread không
+bao giờ vượt trần này** — chỉ có thể rút ngắn đoạn giữ khoá, hoặc bỏ tuần tự (chia stock
+thành nhiều dòng, hoặc trừ kho ở Redis rồi chốt sổ sau).
+
+### Hệ quả cho kế hoạch
+
+`EXPLAIN` trên query này sẽ ra **Index Scan theo khoá chính, rất nhanh** — *bản thân query
+không chậm, cái chậm là chờ*. ⇒ Buổi `EXPLAIN` phải nhắm vào query **thật sự quét dữ liệu**
+(danh sách sản phẩm, lịch sử đơn), không phải đường flash-sale buy.
+**Phép đo đã loại trừ một giả thuyết sai trước khi tốn một buổi vào nó.**
