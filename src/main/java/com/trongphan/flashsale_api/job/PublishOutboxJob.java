@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.time.Instant;
@@ -25,6 +26,7 @@ public class PublishOutboxJob {
     private final KafkaTemplate<String, String> kafkaTemplate;
 
     @Scheduled(fixedDelay = 1000)
+    @Transactional
     public void publishOutbox() {
         List<Outbox> outboxList = outboxRepository.fetchAndLockEvent(1000);
         if (outboxList.isEmpty()) return;
@@ -38,7 +40,7 @@ public class PublishOutboxJob {
                 log.error("Failed to send outbox event id: {}", event.getId(), e);
             }
         });
-        if (!CollectionUtils.isEmpty(outboxList)) {
+        if (!CollectionUtils.isEmpty(uuidList)) {
             outboxRepository.markAsPublished(uuidList, Instant.now());
         }
     }
