@@ -43,6 +43,7 @@ class LockBenchmarkTest {
             try {
                 productService.decreaseStockWithPessimisticLock(id, 1, Thread.currentThread().getName());
             } catch (InterruptedException e) {
+                System.out.println("FAIL: " + e.getClass().getName() + " | " + e.getMessage());
                 throw new RuntimeException(e);
             }
         };
@@ -82,6 +83,7 @@ class LockBenchmarkTest {
                     lat.add((System.nanoTime() - t0) / 1_000_000.0);
                     ok.incrementAndGet();
                 } catch (Exception e) {
+                    System.out.println("FAIL: " + e.getClass().getName() + " | " + e.getMessage());
                     ko.incrementAndGet();                  // optimistic het 3 retry se roi vao day
                 } finally {
                     done.countDown();

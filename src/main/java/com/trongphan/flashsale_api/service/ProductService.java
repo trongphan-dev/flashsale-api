@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
@@ -81,15 +80,8 @@ public class ProductService {
 
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public void decreaseStockWithPessimisticLock(Long productId, int quantity, String threadName) throws InterruptedException {
-        System.out.printf("[%s] [%s] - Bắt đầu query FOR UPDATE...\n", Instant.now(), threadName);
         Product p = productRepository.findByIdForUpdate(productId);
-        System.out.printf("[%s] [%s] - Đã lấy được Lock DB cho product id: %d\n", Instant.now(), threadName, productId);
         int stock = p.getStock();
-        // try {
-        //     Thread.sleep(1500);
-        // } catch (InterruptedException e) {
-        //     Thread.currentThread().interrupt();
-        // }
         if (quantity > stock) {
             throw new InsufficientStockException(productId);
         }

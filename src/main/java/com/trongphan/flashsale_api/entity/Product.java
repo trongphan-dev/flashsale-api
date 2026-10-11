@@ -3,6 +3,7 @@ package com.trongphan.flashsale_api.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,7 +28,7 @@ public class Product implements Serializable {
     @Positive
     private BigDecimal price;
 
-    @Positive
+    @PositiveOrZero
     private Integer stock;
 
     @Positive

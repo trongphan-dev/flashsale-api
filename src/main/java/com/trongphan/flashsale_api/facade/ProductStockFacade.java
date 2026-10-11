@@ -21,12 +21,12 @@ public class ProductStockFacade {
     private final ProductService productService;
 
     @CacheEvict(value = "products_details", key = "#id")
-    public void decreaseStockWithRetry(Long productId, int quantity) {
+    public void decreaseStockWithRetry(Long id, int quantity) {
         int count = 0;
         while (true) {
             try {
                 count++;
-                productService.decreaseStock(productId, quantity);
+                productService.decreaseStock(id, quantity);
                 return;
             } catch (ObjectOptimisticLockingFailureException e) {
                 if (count > MAX_RETRIES) {
