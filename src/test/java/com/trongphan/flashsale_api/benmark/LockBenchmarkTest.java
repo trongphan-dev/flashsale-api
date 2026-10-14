@@ -43,7 +43,6 @@ class LockBenchmarkTest {
             try {
                 productService.decreaseStockWithPessimisticLock(id, 1, Thread.currentThread().getName());
             } catch (InterruptedException e) {
-                System.out.println("FAIL: " + e.getClass().getName() + " | " + e.getMessage());
                 throw new RuntimeException(e);
             }
         };
@@ -55,6 +54,9 @@ class LockBenchmarkTest {
         report("OPTIMISTIC  x10", run(10, optimistic));
         report("PESSIMISTIC x50", run(50, pessimistic));
         report("OPTIMISTIC  x50", run(50, optimistic));
+
+        // oversell check: 50 nguoi mua, kho chi co 49 -> dung 49 thanh cong, 1 het hang, kho ve 0
+        report("PESSIMISTIC 50/49", run(50, 49, pessimistic));
     }
 
     private Long seedProduct(int stock) {
@@ -66,7 +68,11 @@ class LockBenchmarkTest {
     }
 
     private Result run(int nThreads, Consumer<Long> call) throws Exception {
-        Long id = seedProduct(nThreads);
+        return run(nThreads, nThreads, call);
+    }
+
+    private Result run(int nThreads, int stock, Consumer<Long> call) throws Exception {
+        Long id = seedProduct(stock);
         List<Double> lat = Collections.synchronizedList(new ArrayList<>());
         AtomicInteger ok = new AtomicInteger();
         AtomicInteger ko = new AtomicInteger();
@@ -94,6 +100,7 @@ class LockBenchmarkTest {
         gate.countDown();
         done.await();
         pool.shutdown();
+        System.out.println("final stock = " + productRepository.findById(id).orElseThrow().getStock());
         return new Result(lat, ok.get(), ko.get(), (System.nanoTime() - w0) / 1_000_000);
     }
 
